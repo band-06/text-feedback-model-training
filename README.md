@@ -2,9 +2,31 @@
 
 Классификатор на базе `intfloat/multilingual-e5-small` ищет негативные отзывы. При обучении класс `1` соответствовал оценкам 1–2, класс `0` — оценкам выше 2.
 
-- `best_model.pth` — локальные веса обученной модели (около 449 МиБ).
+- `best_model.pth` — локальные веса обученной модели (около 449 МиБ). Не отслеживаются Git.
 - `inference.py` — скрипт предсказаний на MPS (GPU Apple). Если PyTorch не видит MPS, скрипт использует CPU.
-- `geo-reviews-dataset-2023.csv` — исходный датасет. Для предсказаний он не требуется. [Источник датасета](https://www.kaggle.com/datasets/kyakovlev/yandex-geo-reviews-dataset-2023)
+- `geo-reviews-dataset-2023.csv` — исходный датасет. Для предсказаний он не требуется. Не отслеживается Git. [Источник датасета](https://www.kaggle.com/datasets/kyakovlev/yandex-geo-reviews-dataset-2023)
+- `app.py` — веб-сайт отзывов в стиле Wildberries (Flask): форма анализа отзыва, API `/api/analyze`, демо-выборка реальных отзывов из датасета.
+- `templates/` и `static/` — HTML-шаблон и оформление сайта (фиолетовая тема, карточки отзывов).
+- `requirements.txt` — зависимости для CLI и сайта (`flask`, `torch`, `transformers`).
+
+## Веб-сайт отзывов
+
+Сайт использует тот же [`ReviewClassifier`](inference.py) и веса `best_model.pth`: при первом обращении к `/api/analyze` модель загружается лениво (веса с диска, токенизатор E5 — из кэша Hugging Face или сети). Лимит — 20 текстов за запрос, до 64 токенов на отзыв.
+
+```bash
+# из папки проекта
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt   # Windows
+# .venv/bin/pip install -r requirements.txt     # macOS/Linux
+.venv\Scripts\python app.py                     # Windows
+# .venv/bin/python app.py                       # macOS/Linux
+```
+
+Затем откройте <http://127.0.0.1:5000>:
+- вставьте текст отзыва и нажмите «Проанализировать» — увидите класс (`label`) и `negative_score`;
+- ниже — карточки реальных отзывов из `geo-reviews-dataset-2023.csv` (демо-выборка 24 шт.).
+
+API: `POST /api/analyze` с JSON `{"texts": ["...", "..."]}` → `{"results": [{"label": 1, "negative_score": 0.87}]}`; `GET /health` — проверка сервера.
 
 ## Запуск
 

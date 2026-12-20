@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Отзывы WB — модерация негатива</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="wb-header">
+    <div class="wb-header__inner">
+      <a class="wb-logo" href="/">wb<span>reviews</span></a>
+      <form class="wb-search" onsubmit="return false;">
+        <input type="search" placeholder="Поиск по отзывам" aria-label="Поиск">
+        <button type="button">Найти</button>
+      </form>
+      <nav class="wb-nav">
+        <a href="#analyzer">Анализ отзыва</a>
+        <a href="#reviews">Отзывы</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wb-main">
+    <section class="wb-hero" id="analyzer">
+      <div class="wb-hero__text">
+        <h1>Модерация отзывов <em>на базе ИИ</em></h1>
+        <p>Модель <code>intfloat/multilingual-e5-small</code> находит негативные отзывы:
+           класс <b>1</b> — оценки 1–2, класс <b>0</b> — всё остальное.
+           Веса: <code>best_model.pth</code>, порог негатива — 0.5.</p>
+        <div class="wb-loader">
+          <div class="wb-progress"><div class="wb-progress__bar" id="progressBar"></div></div>
+          <span id="modelStatus">Модель загружается при первом анализе…</span>
+        </div>
+      </div>
+
+      <div class="wb-card wb-card--form">
+        <h2>Проверить отзыв</h2>
+        <label for="reviewInput">Текст отзыва</label>
+        <textarea id="reviewInput" rows="5"
+          placeholder="Например: Заказ так и не привезли, деньги не вернули"></textarea>
+        <div class="wb-card__actions">
+          <button class="wb-btn" id="analyzeBtn">Проанализировать</button>
+          <button class="wb-btn wb-btn--ghost" id="sampleBtn">Пример текста</button>
+        </div>
+        <div class="wb-result" id="resultBox" hidden>
+          <div class="wb-result__row">
+            <span class="wb-result__label">Вердикт</span>
+            <span class="wb-badge" id="resultBadge">—</span>
+          </div>
+          <div class="wb-result__row">
+            <span class="wb-result__label">Оценка негатива</span>
+            <div class="wb-meter"><div class="wb-meter__fill" id="resultMeter"></div></div>
+            <span class="wb-result__score" id="resultScore">0.00</span>
+          </div>
+          <div class="wb-result__row">
+            <span class="wb-result__label">Класс модели</span>
+            <span id="resultLabel">—</span>
+          </div>
+          <p class="wb-hint">Чем ближе <code>negative_score</code> к 1, тем негативнее отзыв.
+             Значение строго выше 0.5 — негативный класс.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="wb-block" id="reviews">
+      <h2 class="wb-title">Реальные отзывы из датасета
+        <span class="wb-title__sub">geo-reviews-dataset-2023 · демо-выборка</span></h2>
+      <div class="wb-grid">
+        {% for review in reviews %}
+        <article class="wb-card wb-review">
+          <header class="wb-review__head">
+            <div class="wb-avatar">{{ review.name[:1] }}</div>
+            <div>
+              <b>{{ review.name }}</b>
+              <small>{{ review.address }}</small>
+            </div>
+            <div class="wb-stars" title="Рейтинг {{ review.rating }}">★ {{ review.rating }}</div>
+          </header>
+          <p class="wb-review__text">{{ review.text }}</p>
+          <footer class="wb-review__foot">{{ review.rubrics }}</footer>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+
+  <footer class="wb-footer">
+    <p>Отзывы WB · демо-сайт на Flask · модель <code>intfloat/multilingual-e5-small</code></p>
+    <p><code>best_model.pth</code> и <code>geo-reviews-dataset-2023.csv</code> не отслеживаются Git</p>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
