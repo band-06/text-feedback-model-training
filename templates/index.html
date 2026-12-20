@@ -16,6 +16,7 @@
       </form>
       <nav class="wb-nav">
         <a href="#analyzer">Анализ отзыва</a>
+        <a href="#table">Таблица классификации</a>
         <a href="#reviews">Отзывы</a>
       </nav>
     </div>
@@ -28,6 +29,8 @@
         <p>Модель <code>intfloat/multilingual-e5-small</code> находит негативные отзывы:
            класс <b>1</b> — оценки 1–2, класс <b>0</b> — всё остальное.
            Веса: <code>best_model.pth</code>, порог негатива — 0.5.</p>
+        <p>Введите один или несколько отзывов (каждый с новой строки) — модель
+           покажет таблицу: класс, вес каждого класса и какой класс набрал больше.</p>
         <div class="wb-loader">
           <div class="wb-progress"><div class="wb-progress__bar" id="progressBar"></div></div>
           <span id="modelStatus">Модель загружается при первом анализе…</span>
@@ -36,46 +39,101 @@
 
       <div class="wb-card wb-card--form">
         <h2>Проверить отзыв</h2>
-        <label for="reviewInput">Текст отзыва</label>
-        <textarea id="reviewInput" rows="5"
-          placeholder="Например: Заказ так и не привезли, деньги не вернули"></textarea>
+        <label for="reviewInput">Текст отзыва (можно несколько — по одному на строку)</label>
+        <textarea id="reviewInput" rows="6"
+          placeholder="Например: Заказ так и не привезли, деньги не вернули&#10;Всё понравилось, доставка быстрая!"></textarea>
         <div class="wb-card__actions">
           <button class="wb-btn" id="analyzeBtn">Проанализировать</button>
           <button class="wb-btn wb-btn--ghost" id="sampleBtn">Пример текста</button>
         </div>
+
         <div class="wb-result" id="resultBox" hidden>
-          <div class="wb-result__row">
-            <span class="wb-result__label">Вердикт</span>
-            <span class="wb-badge" id="resultBadge">—</span>
+          <h3>Классификация и веса классов</h3>
+          <div class="wb-table-wrap">
+            <table class="wb-table" id="resultTable">
+              <thead>
+                <tr>
+                  <th>№</th>
+                  <th>Отзыв</th>
+                  <th>Класс</th>
+                  <th>Вес «Негативный»</th>
+                  <th>Вес «Нейтральный / позитивный»</th>
+                  <th>Больший вес</th>
+                </tr>
+              </thead>
+              <tbody id="resultBody"></tbody>
+            </table>
           </div>
-          <div class="wb-result__row">
-            <span class="wb-result__label">Оценка негатива</span>
-            <div class="wb-meter"><div class="wb-meter__fill" id="resultMeter"></div></div>
-            <span class="wb-result__score" id="resultScore">0.00</span>
-          </div>
-          <div class="wb-result__row">
-            <span class="wb-result__label">Класс модели</span>
-            <span id="resultLabel">—</span>
-          </div>
-          <p class="wb-hint">Чем ближе <code>negative_score</code> к 1, тем негативнее отзыв.
-             Значение строго выше 0.5 — негативный класс.</p>
+          <p class="wb-hint">Веса — вероятности классов от 0 до 1 (сумма = 1).
+             Класс с большим весом выделен цветом и галочкой. Порог негатива — 0.5:
+             <code>negative_score > 0.5</code> → класс 1.</p>
         </div>
       </div>
     </section>
 
+    <section class="wb-block" id="table">
+      <h2 class="wb-title">Таблица классификации отзывов
+        <button class="wb-btn wb-btn--ghost wb-btn--sm" id="classifyAllBtn">Классифицировать все отзывы</button>
+      </h2>
+      <div class="wb-table-wrap">
+        <table class="wb-table" id="reviewsTable">
+          <thead>
+            <tr>
+              <th>№</th>
+              <th>Заведение</th>
+              <th>Рейтинг</th>
+              <th>Отзыв</th>
+              <th>Вес «Негативный»</th>
+              <th>Вес «Нейтральный / позитивный»</th>
+              <th>Больший вес</th>
+            </tr>
+          </thead>
+          <tbody id="reviewsBody">
+            {% for review in reviews %}
+            {% set rating = review.rating|float(0) %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td>
+                <b>{{ review.name }}</b><br>
+                <small>{{ review.address }}</small>
+                {% if review.rubrics %}<br><small>{{ review.rubrics }}</small>{% endif %}
+              </td>
+              <td>
+                <div class="wb-stars" title="Рейтинг {{ '%.1f'|format(rating) }}">
+                  <span class="wb-stars__base">★★★★★</span>
+                  <span class="wb-stars__fill" style="width: {{ (rating / 5 * 100)|round(0, 'floor') }}%">★★★★★</span>
+                </div>
+                <b class="wb-rating-num">{{ '%.1f'|format(rating) }}</b>
+              </td>
+              <td class="wb-cell-text">{{ review.text }}</td>
+              <td data-neg>—</td>
+              <td data-pos>—</td>
+              <td data-winner>—</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="wb-block" id="reviews">
-      <h2 class="wb-title">Реальные отзывы из датасета
+      <h2 class="wb-title">Карточки отзывов
         <span class="wb-title__sub">geo-reviews-dataset-2023 · демо-выборка</span></h2>
       <div class="wb-grid">
         {% for review in reviews %}
-        <article class="wb-card wb-review">
+        {% set rating = review.rating|float(0) %}
+        <article class="wb-card wb-review" data-review-text="{{ review.text }}">
           <header class="wb-review__head">
             <div class="wb-avatar">{{ review.name[:1] }}</div>
             <div>
               <b>{{ review.name }}</b>
               <small>{{ review.address }}</small>
             </div>
-            <div class="wb-stars" title="Рейтинг {{ review.rating }}">★ {{ review.rating }}</div>
+            <div class="wb-stars" title="Рейтинг {{ '%.1f'|format(rating) }}">
+              <span class="wb-stars__base">★★★★★</span>
+              <span class="wb-stars__fill" style="width: {{ (rating / 5 * 100)|round(0, 'floor') }}%">★★★★★</span>
+              <span class="wb-stars__num">{{ '%.1f'|format(rating) }}</span>
+            </div>
           </header>
           <p class="wb-review__text">{{ review.text }}</p>
           <footer class="wb-review__foot">{{ review.rubrics }}</footer>

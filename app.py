@@ -20,7 +20,7 @@ from inference import ReviewClassifier
 BASE_DIR = Path(__file__).resolve().parent
 DATASET = BASE_DIR / "geo-reviews-dataset-2023.csv"
 DATASET_SAMPLE = 20000
-MAX_TEXTS_PER_REQUEST = 20
+MAX_TEXTS_PER_REQUEST = 30
 
 app = Flask(__name__)
 classifier = None
@@ -81,6 +81,15 @@ def analyze():
         results = get_classifier().predict(texts)
     except Exception as error:  # noqa: BLE001 — показываем ошибку пользователю
         return jsonify({"error": f"Ошибка модели: {error}"}), 500
+    for text, item in zip(texts, results):
+        # negative_score — вероятность класса 1 (негатив); second-tone — вес класса 0.
+        negative = float(item["negative_score"])
+        positive = 1.0 - negative
+        item["text"] = text
+        item["positive_score"] = round(positive, 6)
+        item["negative_score"] = round(negative, 6)
+        # Победитель — класс с большим весом (порог 0.5, как в inference.py).
+        item["winner"] = "negative" if negative >= positive else "positive"
     return jsonify({"results": results})
 
 
