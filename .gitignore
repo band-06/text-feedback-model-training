@@ -15,3 +15,6 @@ venv/
 
 # Кэш Hugging Face
 .cache/
+
+# Логи локального запуска
+*.log

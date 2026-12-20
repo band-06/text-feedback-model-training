@@ -115,26 +115,37 @@ analyzeBtn.addEventListener("click", async () => {
   }
 });
 
-classifyAllBtn.addEventListener("click", async () => {
+// Собирает строки таблицы отзывов вместе с текстом для классификации.
+function collectTableItems() {
   const rows = Array.from(reviewsBody.querySelectorAll("tr")).slice(0, MAX_TEXTS);
-  const texts = rows
-    .map((row) => {
-      const cell = row.querySelector(".wb-cell-text");
-      return cell ? cell.textContent.trim() : "";
-    })
-    .filter(Boolean);
-  if (!texts.length) return;
+  const items = [];
+  rows.forEach((row) => {
+    const cell = row.querySelector(".wb-cell-text");
+    const text = cell ? cell.textContent.trim() : "";
+    if (text) items.push({ row: row, text: text });
+  });
+  return items;
+}
 
+// Классифицирует строки таблицы: по умолчанию все строки, можно передать подмножество.
+async function classifyTableRows(items, statusText) {
+  if (!items.length) return;
   classifyAllBtn.disabled = true;
-  progressBar.style.width = "55%";
-  modelStatus.textContent = "Классификация отзывов из таблицы…";
+  progressBar.style.width = "20%";
+  modelStatus.textContent = statusText || "Классификация отзывов из таблицы…";
 
   try {
-    const results = await requestAnalysis(texts);
-    rows.forEach((row, index) => {
-      const result = results[index];
-      if (result) setRowResult(row, result);
-    });
+    for (let start = 0; start < items.length; start += MAX_TEXTS) {
+      const chunk = items.slice(start, start + MAX_TEXTS);
+      const texts = chunk.map((item) => item.text);
+      const results = await requestAnalysis(texts);
+      chunk.forEach((item, index) => {
+        const result = results[index];
+        if (result) setRowResult(item.row, result);
+      });
+      const done = start + chunk.length;
+      progressBar.style.width = Math.round((done / items.length) * 100) + "%";
+    }
     progressBar.style.width = "100%";
     modelStatus.textContent = "Модель готова. Веса загружены.";
   } catch (error) {
@@ -142,4 +153,16 @@ classifyAllBtn.addEventListener("click", async () => {
   } finally {
     classifyAllBtn.disabled = false;
   }
+}
+
+function classifyAllReviews(statusText) {
+  return classifyTableRows(collectTableItems(), statusText);
+}
+
+classifyAllBtn.addEventListener("click", () => {
+  classifyAllReviews();
 });
+
+// Автоматически заполняем колонки весов при открытии страницы,
+// чтобы таблица не оставалась с пустыми значениями.
+classifyAllReviews("Загрузка модели и классификация отзывов…");
