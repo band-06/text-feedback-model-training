@@ -18,10 +18,10 @@ const SAMPLES = [
   "Нормально, но курьер опоздал на час без предупреждения.",
 ];
 
+const HTML_ENTITIES = { 38: "amp;", 60: "lt;", 62: "gt;", 34: "quot;", 39: "#39;" };
+
 function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (ch) => ({
-    "&": "&", "<": "<", ">": ">", '"': """, "'": "'",
-  }[ch]));
+  return String(value).replace(/[&<>"']/g, (ch) => "&" + HTML_ENTITIES[ch.charCodeAt(0)]);
 }
 
 function classLabel(winner) {
@@ -118,7 +118,10 @@ analyzeBtn.addEventListener("click", async () => {
 classifyAllBtn.addEventListener("click", async () => {
   const rows = Array.from(reviewsBody.querySelectorAll("tr")).slice(0, MAX_TEXTS);
   const texts = rows
-    .map((row) => (row.querySelector(".wb-cell-text")?.textContent || "").trim())
+    .map((row) => {
+      const cell = row.querySelector(".wb-cell-text");
+      return cell ? cell.textContent.trim() : "";
+    })
     .filter(Boolean);
   if (!texts.length) return;
 
