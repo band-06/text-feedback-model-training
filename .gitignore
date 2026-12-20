@@ -1,0 +1,17 @@
+# Крупные бинарные файлы (по README: веса и датасет не отслеживаются Git)
+best_model.pth
+geo-reviews-dataset-2023.csv
+
+# Метаданные macOS и архивы
+.DS_Store
+__MACOSX/
+*.zip
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Кэш Hugging Face
+.cache/
